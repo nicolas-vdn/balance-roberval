@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Balance de Roberval</title>
-<meta name="description" content="Simulateur interactif de balance de Roberval : masses marquées, objets à peser, équilibre.">
+<meta name="description" content="Simulateur interactif de balance de Roberval : masses marquées, masse mystère x, équilibre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout : paillasse de labo — la balance occupe la scène, la boîte de masses et les objets dans un panneau latéral. */
+/* Layout : paillasse de labo — la balance occupe la scène, la boîte de masses et la boîte mystère dans un panneau latéral. */
 :root {
   --bg: #e8ecef;
   --surface: #f7f9fa;
@@ -25,7 +25,7 @@
   --accent-ink: #ffffff;
   --ok: #2e7d4f;
   --warn: #b0541f;
-  --obj-a: #6a5acd; --obj-b: #c0446a; --obj-c: #2f8f8a; --obj-d: #8a6d3b; --obj-e: #4a7bb8;
+  --mystery: #5b4bc4;
   --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -35,14 +35,14 @@
   :root:not([data-theme="light"]) {
     --bg: #11171d; --surface: #19212a; --ink: #e2e8ed; --muted: #94a3b0; --line: #2c3743;
     --steel: #8796a3; --steel-dark: #56636f; --brass: #d0a04a; --brass-light: #f0d08c; --brass-dark: #8a6420;
-    --accent: #4fb3bd; --accent-ink: #0b1418; --ok: #5fc48a; --warn: #f08a4b;
+    --accent: #4fb3bd; --accent-ink: #0b1418; --ok: #5fc48a; --warn: #f08a4b; --mystery: #7d6fe0;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #11171d; --surface: #19212a; --ink: #e2e8ed; --muted: #94a3b0; --line: #2c3743;
   --steel: #8796a3; --steel-dark: #56636f; --brass: #d0a04a; --brass-light: #f0d08c; --brass-dark: #8a6420;
-  --accent: #4fb3bd; --accent-ink: #0b1418; --ok: #5fc48a; --warn: #f08a4b;
+  --accent: #4fb3bd; --accent-ink: #0b1418; --ok: #5fc48a; --warn: #f08a4b; --mystery: #7d6fe0;
   color-scheme: dark;
 }
 
@@ -154,26 +154,21 @@ aside { display: grid; gap: 16px; min-width: 0; }
 .chip span { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .chip svg { overflow: visible; }
 
-.objs { display: grid; gap: 8px; }
-.obj-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: center;
-}
-.obj-row .chip { padding: 4px; }
-.obj-row input {
+.xrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.xrow .chip { padding: 4px; }
+.field { display: grid; gap: 4px; }
+.field input {
   width: 100%;
-  font: 500 14px var(--font-mono);
-  padding: 6px 8px;
+  font: 500 15px var(--font-mono);
+  padding: 7px 9px;
   border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
 }
-.obj-row .fb { grid-column: 2 / -1; font-size: 12px; color: var(--muted); min-height: 1em; margin-top: -4px; }
-.obj-row .fb.ok { color: var(--ok); font-weight: 600; }
-.obj-row .fb.no { color: var(--warn); }
+.fb { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+.fb.ok { color: var(--ok); font-weight: 600; }
+.fb.no { color: var(--warn); }
 
 .btn {
   font: inherit; font-weight: 600; font-size: 13px;
@@ -205,7 +200,7 @@ footer p { margin: 0 0 6px; }
 <div class="wrap">
   <header>
     <h1>Balance de Roberval</h1>
-    <p>Glisse des masses marquées ou des objets sur les plateaux, ou clique pour les poser sur le plateau choisi. Clique sur un élément posé pour le remettre dans la boîte.</p>
+    <p>Glisse des masses marquées ou la boîte mystère x sur les plateaux, ou clique pour les poser sur le plateau choisi. Clique sur un élément posé pour le remettre dans la boîte.</p>
   </header>
 
   <div class="lab">
@@ -277,11 +272,26 @@ footer p { margin: 0 0 6px; }
       </div>
 
       <div class="panel">
-        <h2>Objets à peser</h2>
-        <p class="hint">Chaque objet a une masse entière inconnue. Pose-le sur un plateau, équilibre avec les masses, puis indique ta mesure.</p>
-        <div class="objs" id="objs"></div>
+        <h2>Boîte mystère x</h2>
+        <div class="xrow">
+          <div id="xChipSlot"></div>
+          <div class="field">
+            <label class="label" for="xMass">Masse de x (g)</label>
+            <input id="xMass" type="password" inputmode="numeric" autocomplete="off" value="">
+          </div>
+          <button type="button" class="btn" id="xToggle" aria-pressed="false">Afficher</button>
+        </div>
         <div class="actions">
-          <button type="button" class="btn" id="newObjs">Nouveaux objets</button>
+          <button type="button" class="btn" id="xRandom">Valeur au hasard</button>
+        </div>
+        <p class="hint">Saisis la masse de x puis masque-la. Tant qu'elle est masquée, l'écart en grammes n'est pas affiché. Tu peux poser plusieurs x : ils ont tous la même masse.</p>
+        <div class="field">
+          <label class="label" for="xGuess">Ta mesure de x (g)</label>
+          <div class="xrow" style="grid-template-columns: minmax(0,1fr) auto">
+            <input id="xGuess" type="text" inputmode="numeric" autocomplete="off" placeholder="ex. 135">
+            <button type="button" class="btn" id="xCheck">Vérifier</button>
+          </div>
+          <div class="fb" id="xFb"></div>
         </div>
       </div>
 
@@ -310,7 +320,6 @@ footer p { margin: 0 0 6px; }
 
   // ---------- données ----------
   const WEIGHTS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
-  const OBJ_LETTERS = ["A", "B", "C", "D", "E"];
   const items = {};
   // "dXX" = modèle dans la boîte (illimité) ; chaque masse posée est une copie "wN"
   WEIGHTS.forEach(m => { items["d" + m] = { id: "d" + m, kind: "w", mass: m, template: true }; });
@@ -320,42 +329,41 @@ footer p { margin: 0 0 6px; }
     items[id] = { id, kind: "w", mass: m };
     return id;
   }
-  OBJ_LETTERS.forEach((l, i) => {
-    items["o" + l] = { id: "o" + l, kind: "o", letter: l, color: `var(--obj-${l.toLowerCase()})`, mass: 0, solved: false };
-  });
+  // boîte mystère x : illimitée, toutes les copies partagent la même masse
+  let xMass = 3 + Math.floor(Math.random() * 640);
+  let xHidden = true;
+  items.dx = { id: "dx", kind: "x", template: true };
+  function newX() {
+    const id = "x" + nextW++;
+    items[id] = { id, kind: "x" };
+    return id;
+  }
+  const massOf = id => items[id].kind === "x" ? xMass : items[id].mass;
   const pans = { L: [], R: [] };
   let target = "L";
 
-  function randomizeObjects() {
-    for (const l of OBJ_LETTERS) {
-      const it = items["o" + l];
-      it.mass = 3 + Math.floor(Math.random() * 640);
-      it.solved = false;
-    }
-  }
-  randomizeObjects();
 
   const where = id => pans.L.includes(id) ? "L" : pans.R.includes(id) ? "R" : "box";
   function place(id, side) {
     const onPan = side === "L" || side === "R";
     if (items[id].template) {
-      if (onPan) pans[side].push(newWeight(items[id].mass));
+      if (onPan) pans[side].push(items[id].kind === "x" ? newX() : newWeight(items[id].mass));
       render();
       return;
     }
     remove(id);
     if (onPan) pans[side].push(id);
-    else if (items[id].kind === "w") delete items[id];
+    else delete items[id];
     render();
   }
   function remove(id) {
     for (const s of ["L", "R"]) { const k = pans[s].indexOf(id); if (k >= 0) pans[s].splice(k, 1); }
   }
   function clearPan(s) {
-    for (const id of pans[s]) if (items[id].kind === "w") delete items[id];
+    for (const id of pans[s]) delete items[id];
     pans[s] = [];
   }
-  const total = s => pans[s].reduce((a, id) => a + items[id].mass, 0);
+  const total = s => pans[s].reduce((a, id) => a + massOf(id), 0);
 
   // ---------- dessin des éléments ----------
   function el(tag, attrs = {}, parent) {
@@ -365,7 +373,7 @@ footer p { margin: 0 0 6px; }
     return e;
   }
   function itemSize(it) {
-    if (it.kind === "o") return { w: 44, h: 38 };
+    if (it.kind === "x") return { w: 44, h: 40 };
     const lg = Math.log10(it.mass);
     return { w: 14 + 12 * lg, h: 20 + 14 * lg };
   }
@@ -384,13 +392,13 @@ footer p { margin: 0 0 6px; }
       }, g);
       t.textContent = it.mass;
     } else {
-      el("rect", { x: -w / 2, y: -h, width: w, height: h, rx: 7, style: `fill: ${it.color}` }, g);
-      el("rect", { x: -w / 2 + 4, y: -h + 4, width: w - 8, height: 5, rx: 2.5, style: "fill: rgba(255,255,255,.25)" }, g);
+      el("rect", { x: -w / 2, y: -h, width: w, height: h, rx: 6, style: "fill: var(--mystery)" }, g);
+      el("rect", { x: -w / 2, y: -h, width: w, height: 9, rx: 4, style: "fill: rgba(255,255,255,.22)" }, g);
       const t = el("text", {
-        x: 0, y: -h / 2 + 2, "text-anchor": "middle", "dominant-baseline": "central",
-        style: "font: 700 18px var(--font-display); fill: #fff"
+        x: 0, y: -h / 2 + 4, "text-anchor": "middle", "dominant-baseline": "central",
+        style: "font: italic 600 24px Georgia, 'Times New Roman', serif; fill: #fff"
       }, g);
-      t.textContent = it.letter;
+      t.textContent = "x";
     }
     return g;
   }
@@ -545,9 +553,10 @@ footer p { margin: 0 0 6px; }
 
   function describe(s) {
     const known = pans[s].filter(id => items[id].kind === "w").reduce((a, id) => a + items[id].mass, 0);
-    const objs = pans[s].filter(id => items[id].kind === "o").map(id => items[id].letter);
-    if (!objs.length) return `${known} g`;
-    return (known ? `${known} g + ` : "") + objs.join(" + ");
+    const nx = pans[s].filter(id => items[id].kind === "x").length;
+    if (!nx) return `${known} g`;
+    const xs = nx === 1 ? "x" : nx + "x";
+    return known ? `${xs} + ${known} g` : xs;
   }
 
   function render() {
@@ -564,7 +573,7 @@ footer p { margin: 0 0 6px; }
     $("readR").textContent = describe("R");
     const d = total("L") - total("R");
     const st = $("status");
-    const hasObj = [...pans.L, ...pans.R].some(id => items[id].kind === "o");
+    const hasObj = xHidden && [...pans.L, ...pans.R].some(id => items[id].kind === "x");
     if (d === 0) {
       st.textContent = "Équilibre";
       st.className = "status eq";
@@ -593,52 +602,51 @@ footer p { margin: 0 0 6px; }
     box.appendChild(b);
   });
 
-  // objets
-  const objs = $("objs");
-  for (const l of OBJ_LETTERS) {
-    const id = "o" + l, it = items[id];
-    const row = document.createElement("div");
-    row.className = "obj-row";
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip";
-    b.dataset.chip = id;
-    b.setAttribute("aria-label", `Objet ${l}`);
-    b.appendChild(miniSvg(it, 0.8));
-    b.addEventListener("pointerdown", e => startDrag(e, id));
-    b.addEventListener("click", e => { if (e.detail === 0) place(id, target); });
+  // boîte mystère x
+  const xChip = document.createElement("button");
+  xChip.type = "button";
+  xChip.className = "chip";
+  xChip.dataset.chip = "dx";
+  xChip.setAttribute("aria-label", "Boîte mystère x");
+  xChip.appendChild(miniSvg(items.dx, 0.9));
+  xChip.addEventListener("pointerdown", e => startDrag(e, "dx"));
+  xChip.addEventListener("click", e => { if (e.detail === 0) place("dx", target); });
+  $("xChipSlot").appendChild(xChip);
 
-    const inp = document.createElement("input");
-    inp.type = "number"; inp.min = "0"; inp.step = "1"; inp.inputMode = "numeric";
-    inp.id = "guess-" + l;
-    inp.placeholder = `masse de ${l} (g)`;
-    inp.setAttribute("aria-label", `Masse mesurée de l'objet ${l}, en grammes`);
-
-    const chk = document.createElement("button");
-    chk.type = "button"; chk.className = "btn"; chk.textContent = "Vérifier";
-
-    const fb = document.createElement("div");
-    fb.className = "fb"; fb.id = "fb-" + l;
-
-    const reveal = document.createElement("button");
-    reveal.type = "button"; reveal.className = "linkbtn"; reveal.textContent = "Révéler";
-
-    const check = () => {
-      const v = Number(inp.value);
-      if (inp.value === "" || !Number.isFinite(v)) { fb.textContent = "Entre une masse en grammes."; fb.className = "fb no"; return; }
-      if (v === it.mass) { it.solved = true; fb.textContent = `Exact : ${it.mass} g.`; fb.className = "fb ok"; }
-      else { fb.textContent = "Ce n'est pas ça. Vérifie que la balance est à l'équilibre."; fb.className = "fb no"; }
-    };
-    chk.addEventListener("click", check);
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
-    reveal.addEventListener("click", () => { fb.textContent = `L'objet ${l} pèse ${it.mass} g.`; fb.className = "fb"; });
-
-    row.append(b, inp, chk, fb);
-    fb.after(reveal);
-    reveal.style.gridColumn = "2 / -1";
-    reveal.style.marginTop = "-6px";
-    objs.appendChild(row);
+  const xInput = $("xMass"), xToggle = $("xToggle"), xFb = $("xFb");
+  xInput.value = xMass;
+  function setHidden(h) {
+    xHidden = h;
+    xInput.type = h ? "password" : "text";
+    xToggle.textContent = h ? "Afficher" : "Masquer";
+    xToggle.setAttribute("aria-pressed", String(!h));
+    render();
   }
+  xToggle.addEventListener("click", () => setHidden(!xHidden));
+  xInput.addEventListener("input", () => {
+    const v = Math.round(Number(xInput.value.replace(",", ".")));
+    if (xInput.value.trim() === "" || !Number.isFinite(v) || v < 1) return;
+    xMass = Math.min(v, 100000);
+    xFb.textContent = ""; xFb.className = "fb";
+    render();
+  });
+  xInput.addEventListener("blur", () => { xInput.value = xMass; });
+  $("xRandom").addEventListener("click", () => {
+    xMass = 3 + Math.floor(Math.random() * 640);
+    xInput.value = xMass;
+    $("xGuess").value = "";
+    xFb.textContent = "Nouvelle valeur tirée et masquée."; xFb.className = "fb";
+    setHidden(true);
+  });
+  const checkX = () => {
+    const raw = $("xGuess").value.trim().replace(",", ".");
+    const v = Number(raw);
+    if (raw === "" || !Number.isFinite(v)) { xFb.textContent = "Entre une masse en grammes."; xFb.className = "fb no"; return; }
+    if (v === xMass) { xFb.textContent = `Exact : x = ${xMass} g.`; xFb.className = "fb ok"; }
+    else { xFb.textContent = "Ce n'est pas ça. Vérifie que la balance est à l'équilibre."; xFb.className = "fb no"; }
+  };
+  $("xCheck").addEventListener("click", checkX);
+  $("xGuess").addEventListener("keydown", e => { if (e.key === "Enter") checkX(); });
 
   // ---------- glisser-déposer ----------
   let drag = null;
@@ -710,18 +718,9 @@ footer p { margin: 0 0 6px; }
   $("clearL").addEventListener("click", () => { clearPan("L"); render(); });
   $("clearR").addEventListener("click", () => { clearPan("R"); render(); });
   $("clearAll").addEventListener("click", () => { clearPan("L"); clearPan("R"); render(); });
-  $("newObjs").addEventListener("click", () => {
-    randomizeObjects();
-    for (const l of OBJ_LETTERS) {
-      remove("o" + l);
-      $("guess-" + l).value = "";
-      const fb = $("fb-" + l); fb.textContent = ""; fb.className = "fb";
-    }
-    render();
-  });
 
   // ---------- état de départ : un exemple en cours de pesée ----------
-  pans.L = ["oA"];
+  pans.L = [newX()];
   pans.R = [newWeight(100), newWeight(20)];
   render();
   draw();
